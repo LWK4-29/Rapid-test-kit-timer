@@ -981,10 +981,11 @@
       </div>
 
       <!-- Share via URL Row -->
-      <div class="template-url-row">
+      <div class="template-url-row" style="flex-wrap: wrap; gap: 0.6rem;">
         <span class="template-url-label">分享連結：</span>
         <button class="btn-sm" id="btn-export-url">🔗 複製分享連結</button>
         <span id="url-copied-hint" style="font-size:0.75rem; color:var(--text-secondary); display:none;">已複製！</span>
+        <button class="btn-sm" id="btn-restore-default-cues" style="margin-left: auto;">🔄 還原預設排程</button>
       </div>
     </section>
 
@@ -1080,8 +1081,28 @@
 
     function setDefaultCues() {
       cues = [
-        { id: '1', min: 0, sec: 10, text: '十秒鐘時間到', repeat: 2, enabled: true, triggered: false },
-        { id: '2', min: 3, sec: 30, text: '提醒：三分三十秒，請檢查進度', repeat: 3, enabled: true, triggered: false }
+        { id: "1784771033245", min: 3, sec: 30, text: "卡匣2 取樣加入內buffer瓶", repeat: 2, enabled: true, triggered: false },
+        { id: "2", min: 4, sec: 40, text: "卡匣2 上樣夾", repeat: 2, enabled: true, triggered: false },
+        { id: "1784712148047", min: 8, sec: 30, text: "卡匣3 取樣加入內buffer瓶", repeat: 2, enabled: true, triggered: false },
+        { id: "1784712148376", min: 9, sec: 40, text: "卡匣3 上樣夾", repeat: 2, enabled: true, triggered: false },
+        { id: "1784712148541", min: 9, sec: 50, text: "卡匣1 插樣滴濕孔", repeat: 2, enabled: true, triggered: false },
+        { id: "1784712148718", min: 10, sec: 0, text: "卡匣1 拍照", repeat: 2, enabled: true, triggered: false },
+        { id: "1784712148875", min: 13, sec: 30, text: "濕試紙目1   取樣加入內buffer瓶", repeat: 2, enabled: true, triggered: false },
+        { id: "1784791653507", min: 14, sec: 50, text: "卡匣2 插樣滴濕孔", repeat: 2, enabled: true, triggered: false },
+        { id: "1785133619323", min: 15, sec: 0, text: "卡匣2拍照；濕試紙目1 觀察記錄結果", repeat: 2, enabled: true, triggered: false },
+        { id: "1785133620211", min: 18, sec: 30, text: "濕試紙目2 取樣加入內buffer瓶", repeat: 2, enabled: true, triggered: false },
+        { id: "1785133620717", min: 19, sec: 50, text: "卡匣3 插樣滴濕孔", repeat: 2, enabled: true, triggered: false },
+        { id: "1785133621144", min: 20, sec: 0, text: "卡匣3拍照；濕試紙目2 觀察記錄結果", repeat: 2, enabled: true, triggered: false },
+        { id: "1785133621612", min: 23, sec: 30, text: "濕試紙目3 取樣加入內buffer瓶", repeat: 2, enabled: true, triggered: false },
+        { id: "1785133844235", min: 24, sec: 0, text: "濕試紙目1 觀察記錄放卡匣袋內保存", repeat: 2, enabled: true, triggered: false },
+        { id: "1785133844765", min: 24, sec: 50, text: "卡匣插樣滴濕孔", repeat: 2, enabled: true, triggered: false },
+        { id: "1785133845217", min: 25, sec: 0, text: "卡匣拍照；濕試紙目3 觀察記錄結果", repeat: 2, enabled: true, triggered: false },
+        { id: "1785133845715", min: 29, sec: 0, text: "濕試紙目2 觀察記錄放卡匣袋內保存", repeat: 2, enabled: true, triggered: false },
+        { id: "1785133848597", min: 29, sec: 50, text: "卡匣插樣滴濕孔", repeat: 2, enabled: true, triggered: false },
+        { id: "1785133848911", min: 30, sec: 0, text: "卡匣拍照", repeat: 2, enabled: true, triggered: false },
+        { id: "1785133849111", min: 34, sec: 0, text: "濕試紙目3 觀察記錄放卡匣袋內保存", repeat: 2, enabled: true, triggered: false },
+        { id: "1785133849338", min: 34, sec: 50, text: "卡匣插樣滴濕孔", repeat: 2, enabled: true, triggered: false },
+        { id: "1785133951774", min: 35, sec: 0, text: "卡匣拍照", repeat: 2, enabled: true, triggered: false }
       ];
       saveCues();
     }
@@ -1653,6 +1674,7 @@
     const btnDeleteTemplate  = document.getElementById('btn-delete-template');
     const btnExportUrl       = document.getElementById('btn-export-url');
     const urlCopiedHint      = document.getElementById('url-copied-hint');
+    const btnRestoreDefaultCues = document.getElementById('btn-restore-default-cues');
     const toastEl            = document.getElementById('toast-notification');
 
     let toastTimeout = null;
@@ -1765,6 +1787,15 @@
         // Fallback prompt if clipboard API is unavailable
         prompt('複製以下連結：', url);
       });
+    });
+
+    // ── Restore default cues ──
+    btnRestoreDefaultCues.addEventListener('click', () => {
+      if (confirm('確定要還原為預設的 22 步卡匣測試排程嗎？這會覆蓋當前列表中的所有項目。')) {
+        setDefaultCues();
+        renderCuesList();
+        showToast('🔄 已還原為預設卡匣測試排程');
+      }
     });
 
     // ── Import from URL on page load ──
