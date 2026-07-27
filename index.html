@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A minimalist, highly customisable timer with text-to-speech voice alerts. Works seamlessly on both desktop and mobile.">
+  <title>卡匣測試：語音提醒計時器</title>
+  
+  <!-- Inter Font for modern typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      /* B&W Color Palette */
+      --bg-primary: #ffffff;
+      --bg-secondary: #f9f9f9;
+      --text-primary: #000000;
+      --text-secondary: #707070;
+      --border-color: #e5e5e5;
+      --border-active: #000000;
+      --button-bg: #000000;
+      --button-text: #ffffff;
+      --button-hover: #222222;
+      --accent: #000000;
+      --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+      
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      
+      transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+    }
+
+    /* Dark Mode variables */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #0a0a0a;
+        --bg-secondary: #121212;
+        --text-primary: #ffffff;
+        --text-secondary: #a0a0a0;
+        --border-color: #262626;
+        --border-active: #ffffff;
+        --button-bg: #ffffff;
+        --button-text: #000000;
+        --button-hover: #e5e5e5;
+        --accent: #ffffff;
+        --card-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+      }
+    }
+
+    /* Manual Dark Theme Class */
+    html.dark-mode {
+      --bg-primary: #0a0a0a;
+      --bg-secondary: #121212;
+      --text-primary: #ffffff;
+      --text-secondary: #a0a0a0;
+      --border-color: #262626;
+      --border-active: #ffffff;
+      --button-bg: #ffffff;
+      --button-text: #000000;
+      --button-hover: #e5e5e5;
+      --accent: #ffffff;
+      --card-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    html.light-mode {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f9f9f9;
+      --text-primary: #000000;
+      --text-secondary: #707070;
+      --border-color: #e5e5e5;
+      --border-active: #000000;
+      --button-bg: #000000;
+      --button-text: #ffffff;
+      --button-hover: #222222;
+      --accent: #000000;
+      --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 100vh;
+      padding: 2rem 1.5rem;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 580px;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .theme-toggle-btn {
+      background: none;
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.2s ease;
+    }
+
+    .theme-toggle-btn:hover {
+      border-color: var(--border-active);
+    }
+
+    /* Main Timer Section */
+    .timer-card {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 3rem 2rem;
+      text-align: center;
+      box-shadow: var(--card-shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .status-indicator {
+      position: absolute;
+      top: 1rem;
+      left: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: 0.05em;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--text-secondary);
+      transition: background-color 0.3s ease;
+    }
+
+    .status-dot.active {
+      background-color: #00ff00; /* Subtle green for active state */
+      box-shadow: 0 0 8px rgba(0, 255, 0, 0.6);
+      animation: pulse 1.5s infinite alternate;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 0.4; }
+      100% { opacity: 1; }
+    }
+
+    .timer-display {
+      font-family: var(--font-mono);
+      font-size: 4.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 1rem 0 2rem 0;
+      line-height: 1;
+      display: flex;
+      justify-content: center;
+      align-items: baseline;
+    }
+
+    .timer-ms {
+      font-size: 2.25rem;
+      color: var(--text-secondary);
+      font-weight: 400;
+      margin-left: 0.2rem;
+    }
+
+    .timer-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .btn {
+      font-family: var(--font-sans);
+      font-size: 1rem;
+      font-weight: 600;
+      padding: 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      border: 1px solid var(--border-color);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .btn-primary {
+      background-color: var(--button-bg);
+      color: var(--button-text);
+      border: 1px solid var(--button-bg);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--button-hover);
+      border-color: var(--button-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    .btn-secondary {
+      background-color: transparent;
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--border-active);
+      background-color: rgba(0, 0, 0, 0.02);
+    }
+    
+    
+    html.dark-mode .btn-secondary:hover {
+      background-color: rgba(255, 255, 255, 0.05);
+    }
+
+    /* Active Alert Banner */
+    .active-alert-container {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-top: -0.5rem;
+      margin-bottom: 1.5rem;
+      padding: 0.6rem 1.2rem;
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-active);
+      border-radius: 8px;
+      font-size: 1rem;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      animation: alert-border-blink 1.2s infinite alternate ease-in-out;
+    }
+
+    .alert-icon {
+      font-size: 1.1rem;
+    }
+
+    .blinking-text {
+      font-weight: 700;
+      color: var(--text-primary);
+      animation: alert-text-blink 0.8s infinite alternate ease-in-out;
+    }
+
+    @keyframes alert-text-blink {
+      0% { opacity: 0.25; }
+      100% { opacity: 1; }
+    }
+
+    @keyframes alert-border-blink {
+      0% { 
+        border-color: var(--border-color);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+      }
+      100% { 
+        border-color: var(--border-active);
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+      }
+    }
+
+    /* Timer & Quick View Split Layout */
+    .timer-section-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+    }
+
+    .quick-view-card {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 2rem 1.5rem;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      max-height: 420px;
+      overflow-y: auto;
+    }
+
+    .quick-view-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.5rem;
+      color: var(--text-primary);
+    }
+
+    .quick-view-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    .quick-view-table th {
+      text-align: left;
+      padding: 0.5rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+      border-bottom: 1px solid var(--border-color);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+    }
+
+    .quick-view-table td {
+      padding: 0.6rem 0.5rem;
+      border-bottom: 1px dashed var(--border-color);
+      vertical-align: middle;
+    }
+
+    .quick-view-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .quick-view-time {
+      font-family: var(--font-mono);
+      font-weight: 700;
+    }
+
+    .quick-view-text {
+      word-break: break-all;
+      max-width: 180px;
+    }
+
+    .quick-view-status {
+      font-size: 0.8rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      white-space: nowrap;
+    }
+
+    .quick-view-status.pending {
+      color: #cc2200;
+    }
+
+    .quick-view-status.triggered {
+      color: #1a8a3a;
+      font-weight: 800;
+    }
+
+    .quick-view-status.disabled {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+      opacity: 0.5;
+    }
+
+    @media (min-width: 768px) {
+      .timer-section-grid {
+        grid-template-columns: 1.2fr 1fr;
+      }
+    }
+
+    /* Alert Cues Section */
+    .cues-section {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .voice-setting-panel {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .voice-select-label {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .voice-select {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 0.5rem;
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      width: 100%;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .cues-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .cue-card {
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.01);
+    }
+
+    .cue-card:hover {
+      border-color: var(--border-active);
+    }
+
+    .cue-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .cue-time-inputs {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .cue-time-inputs input {
+      width: 48px;
+      padding: 0.4rem;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      background-color: var(--bg-secondary);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      text-align: center;
+      outline: none;
+    }
+
+    .cue-time-inputs input:focus {
+      border-color: var(--border-active);
+    }
+
+    .time-colon {
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .cue-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .cue-toggle-container {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    /* Custom Switch Styling */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 36px;
+      height: 20px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: var(--border-color);
+      transition: .3s;
+      border-radius: 20px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 14px;
+      width: 14px;
+      left: 3px;
+      bottom: 3px;
+      background-color: var(--bg-primary);
+      transition: .3s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--text-primary);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(16px);
+      background-color: var(--bg-primary);
+    }
+
+    .btn-icon {
+      background: none;
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+
+    .btn-icon:hover {
+      border-color: var(--border-active);
+      background-color: var(--bg-secondary);
+    }
+
+    .btn-icon.delete:hover {
+      border-color: #ff3333;
+      color: #ff3333;
+    }
+
+    .cue-middle {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .cue-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .cue-text-input {
+      width: 100%;
+      padding: 0.6rem 0.8rem;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      background-color: var(--bg-secondary);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    .cue-text-input:focus {
+      border-color: var(--border-active);
+    }
+
+    .cue-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .cue-repeat {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .cue-repeat label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .cue-repeat input {
+      width: 50px;
+      padding: 0.4rem;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      background-color: var(--bg-secondary);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      text-align: center;
+      outline: none;
+    }
+
+    .cue-repeat input:focus {
+      border-color: var(--border-active);
+    }
+
+    .btn-test {
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.45rem 0.8rem;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-secondary);
+      color: var(--text-primary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: all 0.2s ease;
+    }
+
+    .btn-test:hover {
+      border-color: var(--border-active);
+      background-color: var(--bg-primary);
+    }
+
+    .cue-badge {
+      font-size: 0.7rem;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      background-color: var(--border-color);
+      color: var(--text-secondary);
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .cue-badge.triggered {
+      background-color: var(--text-primary);
+      color: var(--bg-primary);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2.5rem;
+      border: 1px dashed var(--border-color);
+      border-radius: 12px;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 3rem;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    footer a {
+      color: var(--text-primary);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+
+    /* Layout overrides for desktop */
+    @media (min-width: 768px) {
+      body {
+        padding: 4rem 2rem;
+      }
+      .container {
+        max-width: 960px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    
+    <!-- Header -->
+    <header>
+      <h1>卡匣測試：語音提醒計時器</h1>
+      <button class="theme-toggle-btn" id="theme-toggle" aria-label="切換主題">
+        <span id="theme-icon">🌓</span>
+        <span id="theme-text">切換主題</span>
+      </button>
+    </header>
+
+    <!-- Timer & Quick View Split Section -->
+    <div class="timer-section-grid">
+      <!-- Main Timer Panel -->
+      <main class="timer-card">
+        <div class="status-indicator">
+          <div class="status-dot" id="status-dot"></div>
+          <span id="status-text">已停止</span>
+        </div>
+        
+        <!-- Big Digital Clock -->
+        <div class="timer-display" id="timer-display" aria-live="polite">
+          <span id="timer-minutes-seconds">00:00</span>
+          <span class="timer-ms" id="timer-milliseconds">.0</span>
+        </div>
+        
+        <!-- Active Voice Alert Banner -->
+        <div id="active-alert-text-container" class="active-alert-container" style="display: none;">
+          <span class="alert-icon">🔔</span>
+          <span id="active-alert-text" class="blinking-text"></span>
+        </div>
+        
+        <!-- Control Buttons -->
+        <div class="timer-controls">
+          <button class="btn btn-primary" id="btn-start-pause">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" id="play-pause-icon">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            <span id="start-pause-text">開始計時</span>
+          </button>
+          <button class="btn btn-secondary" id="btn-reset-stop">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            </svg>
+            <span>重設 / 停止</span>
+          </button>
+        </div>
+      </main>
+
+      <!-- Quick View Card -->
+      <div class="quick-view-card">
+        <div class="quick-view-title">卡匣測試排程一覽</div>
+        <table class="quick-view-table">
+          <thead>
+            <tr>
+              <th style="width: 25%;">時間</th>
+              <th style="width: 50%;">語音內容</th>
+              <th style="width: 25%;">狀態</th>
+            </tr>
+          </thead>
+          <tbody id="quick-view-tbody">
+            <!-- Dynamically populated rows -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Alert Points Configurations -->
+    <section class="cues-section">
+      <div class="section-header">
+        <h2 class="section-title">語音提醒設定 (Alert Cues)</h2>
+        <button class="btn btn-secondary" id="btn-add-cue" style="padding: 0.5rem 1rem; font-size: 0.85rem;">
+          + 新增提醒點
+        </button>
+      </div>
+
+      <!-- Voice Selector Settings -->
+      <div class="voice-setting-panel">
+        <label for="voice-select" class="voice-select-label">選擇語音女聲/男聲 (TTS Voice)</label>
+        <select id="voice-select" class="voice-select">
+          <option value="">載入系統預設語音中...</option>
+        </select>
+      </div>
+
+      <!-- Container for dynamic cues -->
+      <div class="cues-list" id="cues-list">
+        <!-- Cue cards injected dynamically -->
+      </div>
+      
+      <div id="cues-empty-state" class="empty-state" style="display: none;">
+        尚未新增任何提醒時間點，點選右上角「+ 新增提醒點」來建立。
+      </div>
+    </section>
+
+    <!-- Footer Information -->
+    <footer>
+      <p>極簡語音計時器 © 2026. 語音通知會在觸發時播放，計時器會繼續運行不受干擾。</p>
+      <p>本機網頁完全離線可用。支援 iOS、Android 及各大桌面瀏覽器。</p>
+    </footer>
+
+  </div>
+
+  <script>
+    // Theme configuration
+    const themeToggleBtn = document.getElementById('theme-toggle');
+    const themeIcon = document.getElementById('theme-icon');
+    const htmlEl = document.documentElement;
+
+    // Detect browser default preference
+    let currentTheme = localStorage.getItem('theme') || 'system';
+
+    function applyTheme(theme) {
+      if (theme === 'system') {
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        htmlEl.classList.toggle('dark-mode', prefersDark);
+        htmlEl.classList.toggle('light-mode', !prefersDark);
+      } else if (theme === 'dark') {
+        htmlEl.classList.add('dark-mode');
+        htmlEl.classList.remove('light-mode');
+      } else {
+        htmlEl.classList.add('light-mode');
+        htmlEl.classList.remove('dark-mode');
+      }
+      localStorage.setItem('theme', theme);
+    }
+
+    themeToggleBtn.addEventListener('click', () => {
+      if (htmlEl.classList.contains('dark-mode')) {
+        applyTheme('light');
+      } else {
+        applyTheme('dark');
+      }
+    });
+
+    applyTheme(currentTheme);
+
+    // Timer Variables
+    let timerState = 'stopped'; // 'stopped', 'running', 'paused'
+    let startTime = 0;
+    let elapsedTime = 0; // in milliseconds
+    let animationFrameId = null;
+    let activeUtterancesCount = 0;
+
+    // Elements
+    const timerMinutesSeconds = document.getElementById('timer-minutes-seconds');
+    const timerMilliseconds = document.getElementById('timer-milliseconds');
+    const btnStartPause = document.getElementById('btn-start-pause');
+    const startPauseText = document.getElementById('start-pause-text');
+    const playPauseIcon = document.getElementById('play-pause-icon');
+    const btnResetStop = document.getElementById('btn-reset-stop');
+    const statusDot = document.getElementById('status-dot');
+    const statusText = document.getElementById('status-text');
+    const cuesListContainer = document.getElementById('cues-list');
+    const cuesEmptyState = document.getElementById('cues-empty-state');
+    const btnAddCue = document.getElementById('btn-add-cue');
+    const voiceSelect = document.getElementById('voice-select');
+    const activeAlertContainer = document.getElementById('active-alert-text-container');
+    const activeAlertText = document.getElementById('active-alert-text');
+    const quickViewTbody = document.getElementById('quick-view-tbody');
+
+    // Default Cue Array
+    let cues = [];
+
+    // Load initial cues from localStorage
+    function loadCues() {
+      const storedCues = localStorage.getItem('timer_cues');
+      if (storedCues) {
+        try {
+          cues = JSON.parse(storedCues);
+          // Set initialized triggered properties to false on startup
+          cues.forEach(cue => cue.triggered = false);
+        } catch (e) {
+          console.error("解析儲存的提醒點時出錯，正在重設", e);
+          setDefaultCues();
+        }
+      } else {
+        setDefaultCues();
+      }
+      renderCuesList();
+    }
+
+    function setDefaultCues() {
+      cues = [
+        { id: '1', min: 0, sec: 10, text: '十秒鐘時間到', repeat: 2, enabled: true, triggered: false },
+        { id: '2', min: 3, sec: 30, text: '提醒：三分三十秒，請檢查進度', repeat: 3, enabled: true, triggered: false }
+      ];
+      saveCues();
+    }
+
+    function saveCues() {
+      // Avoid saving temporary "triggered" states to localStorage as true
+      const cuesToStore = cues.map(c => ({
+        id: c.id,
+        min: c.min,
+        sec: c.sec,
+        text: c.text,
+        repeat: c.repeat,
+        enabled: c.enabled
+      }));
+      localStorage.setItem('timer_cues', JSON.stringify(cuesToStore));
+    }
+
+    // Text to Speech (TTS) Implementation
+    let voices = [];
+
+    function populateVoiceList() {
+      if (typeof speechSynthesis === 'undefined') return;
+      voices = speechSynthesis.getVoices();
+      
+      const currentSelected = voiceSelect.value;
+      voiceSelect.innerHTML = '';
+
+      // Separate into Chinese and English pools
+      const chinesePool = [];
+      const englishPool = [];
+
+      voices.forEach(voice => {
+        const lang = voice.lang.toLowerCase();
+        
+        // Chinese: starts with 'zh' but not Cantonese (zh-hk, zh-mo)
+        const isChinese = (lang.startsWith('zh') || lang === 'zh') && 
+                          !lang.includes('hk') && 
+                          !lang.includes('mo') &&
+                          !voice.name.toLowerCase().includes('cantonese');
+                          
+        // American English: en-US
+        const isAmericanEnglish = lang === 'en-us' || lang.replace('_', '-').startsWith('en-us');
+
+        if (isChinese) {
+          chinesePool.push(voice);
+        } else if (isAmericanEnglish) {
+          englishPool.push(voice);
+        }
+      });
+
+      // Priority list for Chinese voices (best sounding/most natural first)
+      const zhPriority = [
+        'yating',     // Microsoft Yating (Taiwanese, very natural)
+        'tingting',   // Apple Tingting (Mandarin, very natural)
+        'google 國語', // Google Mandarin (Chrome, very clear)
+        'zhiwei',     // Microsoft Zhiwei (Male, clear)
+        'hanhan',     // Microsoft Hanhan (Taiwanese female, standard)
+        'sin-ji',     // Apple Sin-ji (Hong Kong Mandarin or clear Traditional)
+        'huihui',     // Microsoft Huihui (Simplified Chinese female)
+        'kangkang',   // Microsoft Kangkang (Simplified Chinese male)
+        'lili',       // Apple Lili (Simplified Chinese)
+        'mei-jia'     // Apple Mei-Jia
+      ];
+
+      // Priority list for English voices (best sounding/most natural first)
+      const enPriority = [
+        'samantha',   // Apple Samantha (very clear Siri-like)
+        'alex',       // Apple Alex (high quality American English)
+        'google us english', // Google US English (Chrome)
+        'zira',       // Microsoft Zira (Windows female)
+        'david',      // Microsoft David (Windows male)
+        'mark'        // Microsoft Mark (Windows male)
+      ];
+
+      // Helper function to sort and keep top 3
+      function getTopVoices(pool, priorityList) {
+        return pool
+          .map(voice => {
+            const nameLower = voice.name.toLowerCase();
+            let score = priorityList.findIndex(keyword => nameLower.includes(keyword));
+            if (score === -1) score = 999;
+            return { voice, score };
+          })
+          .sort((a, b) => a.score - b.score)
+          .map(item => item.voice)
+          .slice(0, 3);
+      }
+
+      const selectedChinese = getTopVoices(chinesePool, zhPriority);
+      const selectedEnglish = getTopVoices(englishPool, enPriority);
+      const filteredVoices = [...selectedChinese, ...selectedEnglish];
+
+      // Find local default option based on language priorities
+      let defaultVoiceIndex = 0;
+      
+      filteredVoices.forEach((voice, index) => {
+        const option = document.createElement('option');
+        
+        // Clean display text
+        let cleanLangName = '';
+        const lang = voice.lang.toLowerCase();
+        if (lang.startsWith('zh')) {
+          cleanLangName = '中文';
+        } else {
+          cleanLangName = '英文 (美式)';
+        }
+        
+        option.textContent = `${cleanLangName} - ${voice.name}`;
+        option.value = voice.name;
+        
+        // Default to the first voice in the filtered list (which is the highest priority Chinese voice)
+        if (lang.startsWith('zh') && index === 0) {
+          defaultVoiceIndex = index;
+        }
+        
+        voiceSelect.appendChild(option);
+      });
+
+      if (filteredVoices.length === 0) {
+        const option = document.createElement('option');
+        option.textContent = '系統無可選中文/英文美式語音（使用預設）';
+        option.value = '';
+        voiceSelect.appendChild(option);
+      } else {
+        // Restore selection or pick smart default
+        if (currentSelected && filteredVoices.some(v => v.name === currentSelected)) {
+          voiceSelect.value = currentSelected;
+        } else if (filteredVoices[defaultVoiceIndex]) {
+          voiceSelect.value = filteredVoices[defaultVoiceIndex].name;
+        }
+      }
+    }
+
+    // Chrome triggers this event asynchronously when voices load
+    if (typeof speechSynthesis !== 'undefined') {
+      populateVoiceList();
+      if (speechSynthesis.onvoiceschanged !== undefined) {
+        speechSynthesis.onvoiceschanged = populateVoiceList;
+      }
+    }
+
+    function speakText(text, repeatCount) {
+      if (typeof speechSynthesis === 'undefined') {
+        console.warn("此瀏覽器不支援 Speech Synthesis");
+        return;
+      }
+      
+      const textToSpeak = text.trim();
+      if (!textToSpeak) return;
+
+      const selectedVoiceName = voiceSelect.value;
+      const selectedVoice = voices.find(v => v.name === selectedVoiceName);
+
+      // Web Speech API allows queuing. Queue the requested number of repeats.
+      for (let i = 0; i < repeatCount; i++) {
+        const utterance = new SpeechSynthesisUtterance(textToSpeak);
+        if (selectedVoice) {
+          utterance.voice = selectedVoice;
+        }
+        
+        // Speed & Pitch
+        utterance.rate = 1.0;
+        utterance.pitch = 1.0;
+
+        utterance.onstart = () => {
+          activeUtterancesCount++;
+          activeAlertText.textContent = textToSpeak;
+          activeAlertContainer.style.display = 'inline-flex';
+        };
+
+        const endHandler = () => {
+          activeUtterancesCount--;
+          if (activeUtterancesCount <= 0) {
+            activeUtterancesCount = 0;
+            activeAlertContainer.style.display = 'none';
+            activeAlertText.textContent = '';
+          }
+        };
+
+        utterance.onend = endHandler;
+        utterance.onerror = endHandler;
+
+        speechSynthesis.speak(utterance);
+      }
+    }
+
+    // Stop speaking immediately
+    function stopSpeaking() {
+      if (typeof speechSynthesis !== 'undefined') {
+        speechSynthesis.cancel();
+      }
+    }
+
+    function renderQuickViewTable() {
+      if (!quickViewTbody) return;
+      quickViewTbody.innerHTML = '';
+
+      // Sort a copy of cues chronologically for display
+      const sortedCues = [...cues].sort((a, b) => {
+        const timeA = (a.min * 60) + a.sec;
+        const timeB = (b.min * 60) + b.sec;
+        return timeA - timeB;
+      });
+
+      if (sortedCues.length === 0) {
+        quickViewTbody.innerHTML = `
+          <tr>
+            <td colspan="3" style="text-align: center; color: var(--text-secondary); padding: 2rem 0;">
+              暫無排程項目
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      sortedCues.forEach(cue => {
+        const tr = document.createElement('tr');
+        
+        // Format time
+        const formattedMin = cue.min.toString().padStart(2, '0');
+        const formattedSec = cue.sec.toString().padStart(2, '0');
+        const timeStr = `${formattedMin}:${formattedSec}`;
+
+        // Determine status styling and text
+        let statusLabel = '<span style="color:#cc2200;">未完成</span><span style="color:#cc2200; font-size:1rem;">✗</span>';
+        let statusClass = 'pending';
+        if (!cue.enabled) {
+          statusLabel = '<span>已關閉</span>';
+          statusClass = 'disabled';
+        } else if (cue.triggered) {
+          statusLabel = '<span>已完成</span><span style="color:#1a8a3a; font-size:1rem;">✓</span>';
+          statusClass = 'triggered';
+        }
+
+        tr.innerHTML = `
+          <td><span class="quick-view-time">${timeStr}</span></td>
+          <td><div class="quick-view-text">${escapeHtml(cue.text)}</div></td>
+          <td><span class="quick-view-status ${statusClass}">${statusLabel}</span></td>
+        `;
+        quickViewTbody.appendChild(tr);
+      });
+    }
+
+    // Render configuration UI
+    function renderCuesList() {
+      cuesListContainer.innerHTML = '';
+      
+      // Sort cues chronologically (first by min, then by sec)
+      cues.sort((a, b) => {
+        const timeA = (a.min * 60) + a.sec;
+        const timeB = (b.min * 60) + b.sec;
+        return timeA - timeB;
+      });
+
+      if (cues.length === 0) {
+        cuesEmptyState.style.display = 'block';
+        return;
+      } else {
+        cuesEmptyState.style.display = 'none';
+      }
+
+      cues.forEach(cue => {
+        const card = document.createElement('div');
+        card.className = `cue-card`;
+        card.setAttribute('data-id', cue.id);
+        
+        card.innerHTML = `
+          <div class="cue-top">
+            <div class="cue-time-inputs">
+              <input type="number" class="input-min" value="${cue.min}" min="0" max="999" aria-label="分" placeholder="分">
+              <span class="time-colon">:</span>
+              <input type="number" class="input-sec" value="${cue.sec}" min="0" max="59" aria-label="秒" placeholder="秒">
+            </div>
+            
+            <div class="cue-actions">
+              <span class="cue-badge ${cue.triggered ? 'triggered' : ''}">
+                ${cue.triggered ? '已播報' : '未觸發'}
+              </span>
+              <div class="cue-toggle-container">
+                <span style="font-size: 0.75rem;">啟動</span>
+                <label class="switch">
+                  <input type="checkbox" class="cue-toggle" ${cue.enabled ? 'checked' : ''} aria-label="啟動語音提醒">
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <button class="btn-icon delete" title="刪除提醒">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+          
+          <div class="cue-middle">
+            <label class="cue-label">提醒念出的文字</label>
+            <input type="text" class="cue-text-input" value="${escapeHtml(cue.text)}" placeholder="例如：三分三十秒到了，請拿試紙" aria-label="語音內容">
+          </div>
+          
+          <div class="cue-bottom">
+            <div class="cue-repeat">
+              <label>重複次數</label>
+              <input type="number" class="cue-repeat-val" value="${cue.repeat}" min="1" max="10" aria-label="重複次數">
+            </div>
+            <button class="btn-test">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              </svg>
+              試聽語音
+            </button>
+          </div>
+        `;
+        
+        // Listeners for values change
+        const inputMin = card.querySelector('.input-min');
+        const inputSec = card.querySelector('.input-sec');
+        const textInput = card.querySelector('.cue-text-input');
+        const repeatInput = card.querySelector('.cue-repeat-val');
+        const cueToggle = card.querySelector('.cue-toggle');
+        const deleteBtn = card.querySelector('.delete');
+        const testBtn = card.querySelector('.btn-test');
+
+        const updateHandler = () => {
+          cue.min = Math.max(0, parseInt(inputMin.value) || 0);
+          cue.sec = Math.min(59, Math.max(0, parseInt(inputSec.value) || 0));
+          
+          // Force input values to match cleaned data
+          inputMin.value = cue.min;
+          inputSec.value = cue.sec;
+          
+          cue.text = textInput.value;
+          cue.repeat = Math.max(1, parseInt(repeatInput.value) || 1);
+          repeatInput.value = cue.repeat;
+          
+          cue.enabled = cueToggle.checked;
+          
+          saveCues();
+          renderQuickViewTable();
+        };
+
+        inputMin.addEventListener('change', updateHandler);
+        inputSec.addEventListener('change', updateHandler);
+        textInput.addEventListener('change', updateHandler);
+        repeatInput.addEventListener('change', updateHandler);
+        cueToggle.addEventListener('change', updateHandler);
+
+        deleteBtn.addEventListener('click', () => {
+          removeCue(cue.id);
+        });
+
+        testBtn.addEventListener('click', () => {
+          speakText(cue.text, cue.repeat);
+        });
+
+        cuesListContainer.appendChild(card);
+      });
+
+      // Sync the quick view table
+      renderQuickViewTable();
+    }
+
+    function removeCue(id) {
+      cues = cues.filter(c => c.id !== id);
+      saveCues();
+      renderCuesList();
+    }
+
+    function addNewCue() {
+      const newId = Date.now().toString();
+      // Estimate simple default time points (last timer point + 1 min or 1 min default)
+      let defaultMin = 1;
+      let defaultSec = 0;
+      
+      if (cues.length > 0) {
+        const lastCue = cues[cues.length - 1];
+        defaultMin = lastCue.min + 1;
+        defaultSec = lastCue.sec;
+      }
+
+      cues.push({
+        id: newId,
+        min: defaultMin,
+        sec: defaultSec,
+        text: '計時點提醒',
+        repeat: 1,
+        enabled: true,
+        triggered: false
+      });
+      
+      saveCues();
+      renderCuesList();
+    }
+
+    btnAddCue.addEventListener('click', addNewCue);
+
+    // Helper: Escape HTML string to avoid script injection in text attribute inputs
+    function escapeHtml(text) {
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // Precise Timer Engine logic
+    function formatTime(totalMs) {
+      const totalSeconds = Math.floor(totalMs / 1000);
+      const ms = Math.floor((totalMs % 1000) / 100);
+      
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      
+      const formattedMin = minutes.toString().padStart(2, '0');
+      const formattedSec = seconds.toString().padStart(2, '0');
+      
+      return {
+        main: `${formattedMin}:${formattedSec}`,
+        ms: `.${ms}`
+      };
+    }
+
+    function updateDisplay(timeObj) {
+      timerMinutesSeconds.textContent = timeObj.main;
+      timerMilliseconds.textContent = timeObj.ms;
+    }
+
+    function checkAlarms(currentMs) {
+      const currentSeconds = Math.floor(currentMs / 1000);
+      
+      let stateChanged = false;
+
+      cues.forEach(cue => {
+        if (cue.enabled && !cue.triggered) {
+          const cueTargetSeconds = (cue.min * 60) + cue.sec;
+          
+          // Trigger when the timer crosses or is equal to target seconds
+          if (currentSeconds >= cueTargetSeconds) {
+            cue.triggered = true;
+            stateChanged = true;
+            // Speak asynchronously (does not block timer thread)
+            speakText(cue.text, cue.repeat);
+          }
+        }
+      });
+
+      if (stateChanged) {
+        // Redraw badges to reflect triggered state
+        renderTriggeredStatus();
+        renderQuickViewTable();
+      }
+    }
+
+    // Fast status update without full list render
+    function renderTriggeredStatus() {
+      cues.forEach(cue => {
+        const card = document.querySelector(`.cue-card[data-id="${cue.id}"]`);
+        if (card) {
+          const badge = card.querySelector('.cue-badge');
+          if (badge) {
+            if (cue.triggered) {
+              badge.textContent = '已播報';
+              badge.classList.add('triggered');
+            } else {
+              badge.textContent = '未觸發';
+              badge.classList.remove('triggered');
+            }
+          }
+        }
+      });
+    }
+
+    function timerLoop() {
+      if (timerState !== 'running') return;
+      
+      elapsedTime = Date.now() - startTime;
+      
+      const timeObj = formatTime(elapsedTime);
+      updateDisplay(timeObj);
+      checkAlarms(elapsedTime);
+      
+      animationFrameId = requestAnimationFrame(timerLoop);
+    }
+
+    function startTimer() {
+      timerState = 'running';
+      startTime = Date.now() - elapsedTime;
+      
+      // Update UI Status
+      statusDot.classList.add('active');
+      statusText.textContent = '計時中...';
+      
+      startPauseText.textContent = '暫停計時';
+      // Switch icon to Pause
+      playPauseIcon.innerHTML = `
+        <line x1="18" y1="4" x2="18" y2="20"></line>
+        <line x1="6" y1="4" x2="6" y2="20"></line>
+      `;
+
+      timerLoop();
+    }
+
+    function pauseTimer() {
+      timerState = 'paused';
+      cancelAnimationFrame(animationFrameId);
+      
+      // Update UI Status
+      statusDot.classList.remove('active');
+      statusText.textContent = '已暫停';
+      
+      startPauseText.textContent = '恢復計時';
+      // Switch icon to Play
+      playPauseIcon.innerHTML = `
+        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+      `;
+    }
+
+    function resetStopTimer() {
+      // Reset voice synthesizer
+      stopSpeaking();
+
+      timerState = 'stopped';
+      cancelAnimationFrame(animationFrameId);
+      elapsedTime = 0;
+      
+      // Reset active alert states
+      activeUtterancesCount = 0;
+      activeAlertContainer.style.display = 'none';
+      activeAlertText.textContent = '';
+
+      // Reset triggered alarms
+      cues.forEach(cue => cue.triggered = false);
+      renderTriggeredStatus();
+      renderQuickViewTable();
+      
+      // Reset displays
+      updateDisplay({ main: '00:00', ms: '.0' });
+      
+      // Update UI Status
+      statusDot.classList.remove('active');
+      statusText.textContent = '已停止';
+      
+      startPauseText.textContent = '開始計時';
+      playPauseIcon.innerHTML = `
+        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+      `;
+    }
+
+    btnStartPause.addEventListener('click', () => {
+      if (timerState === 'running') {
+        pauseTimer();
+      } else {
+        startTimer();
+      }
+    });
+
+    btnResetStop.addEventListener('click', resetStopTimer);
+
+    // Initial Loading
+    loadCues();
+  </script>
+</body>
+</html>
